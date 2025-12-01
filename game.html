@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Biblia Kart - Carreras Bíblicas</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        body {
+            background-color: black;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 5px;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .header {
+            text-align: center;
+            margin: 5px 0;
+            font-size: 22px;
+            color: #fbbf24;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        .controls {
+            display: flex;
+            gap: 5px;
+            margin: 5px 0;
+            flex-wrap: wrap;
+            background: rgba(30, 41, 59, 0.9);
+            padding: 8px;
+            border-radius: 8px;
+            border: 2px solid #475569;
+        }
+        .controls button, .controls select {
+            padding: 8px 10px;
+            font-size: 14px;
+            border: 2px solid #475569;
+            background-color: #333;
+            color: white;
+            border-radius: 6px;
+            font-weight: bold;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .btn-start {
+            background-color: #10b981;
+            color: white;
+            border-color: #059669;
+        }
+        .btn-boost {
+            background-color: #f59e0b;
+            color: white;
+            border-color: #d97706;
+        }
+        .track {
+            background-color: #1e293b;
+            border: 3px solid #475569;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            height: 480px;
+            overflow: hidden;
+        }
+        .lane {
+            background-color: #374151;
+            border: 2px solid #6b7280;
+            height: 50px;
+            margin: 8px 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            border-radius: 6px;
+        }
+        .car {
+            position: absolute;
+            left: 10px;
+            width: 60px;
+            height: 40px;
+            background-color: red;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            border: 2px solid white;
+            border-radius: 30px 30px 8px 8px;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            transition: left 0.1s ease;
+        }
+        
+        .car::before {
+            content: '🏃';
+            position: absolute;
+            top: 10px;
+            font-size: 16px;
+        }
+        
+        .car::after {
+            content: attr(data-name);
+            position: absolute;
+            top: -22px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            background: rgba(0,0,0,0.9);
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 2px solid rgba(255,255,255,0.5);
+            white-space: nowrap;
+            z-index: 1000;
+        }
+        
+        .finish-line {
+            position: absolute;
+            right: 15px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: repeating-linear-gradient(to bottom, white 0px, white 8px, transparent 8px, transparent 16px);
+        }
+        .result {
+            background-color: #1e293b;
+            color: #fbbf24;
+            padding: 10px;
+            text-align: center;
+            font-size: 18px;
+            border: 2px solid #fbbf24;
+            margin: 5px 0;
+            border-radius: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .bible-verse {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            padding: 12px;
+            text-align: center;
+            font-size: 14px;
+            border: 2px solid #475569;
+            margin: 5px 0;
+            border-radius: 8px;
+            font-style: italic;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .verse-reference {
+            color: #fbbf24;
+            font-weight: bold;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        /* iPhone optimizations */
+        @media (max-width: 480px) {
+            .header { font-size: 20px; }
+            .controls { padding: 6px; }
+            .controls button, .controls select { 
+                padding: 6px 8px; 
+                font-size: 12px; 
+            }
+            .track { height: 420px; }
+            .lane { height: 45px; margin: 6px 0; }
+            .car { width: 50px; height: 35px; font-size: 12px; }
+            .car::before { font-size: 14px; top: 8px; }
+            .car::after { font-size: 10px; top: -20px; padding: 2px 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        🏁 BIBLIA KART 🏁
+    </div>
+
+    <div class="controls">
+        <select id="carSelect">
+            <option value="usa">👳‍♂️ Moisés</option>
+            <option value="mex">👸 Ester</option>
+            <option value="gtm">👨‍🦰 Adán</option>
+            <option value="slv">👩‍🦰 Eva</option>
+            <option value="hnd">🧔‍♂️ Elías</option>
+            <option value="nic">💪 Sansón</option>
+            <option value="crc">✝️ Pablo</option>
+            <option value="pan">✝️ Pedro</option>
+        </select>
+        
+        <select id="weatherSelect">
+            <option value="sunny">☀️ Soleado</option>
+            <option value="rain">🌧️ Lluvia</option>
+            <option value="snow">❄️ Nieve</option>
+            <option value="none">🚫 Sin efectos</option>
+        </select>
+        
+        <button id="startBtn" class="btn-start">🚀 START</button>
+        <button id="boostBtn" class="btn-boost">⚡ BOOST</button>
+        <button id="resetBtn" class="btn-reset">🔄 RESET</button>
+        <span id="statusText"></span>
+    </div>
+
+    <div class="track" id="game">
+        <div class="finish-line"></div>
+        
+        <div class="lane" style="background-color: yellow;">
+            <div id="car-usa" class="car" style="background-color: red;" data-name="Moisés">👳‍♂️</div>
+        </div>
+        
+        <div class="lane" style="background-color: orange;">
+            <div id="car-mex" class="car" style="background-color: blue;" data-name="Ester">👸</div>
+        </div>
+        
+        <div class="lane" style="background-color: lime;">
+            <div id="car-gtm" class="car" style="background-color: green;" data-name="Adán">👨‍🦰</div>
+        </div>
+        
+        <div class="lane" style="background-color: cyan;">
+            <div id="car-slv" class="car" style="background-color: purple;" data-name="Eva">👩‍🦰</div>
+        </div>
+        
+        <div class="lane" style="background-color: pink;">
+            <div id="car-hnd" class="car" style="background-color: orange;" data-name="Elías">🧔‍♂️</div>
+        </div>
+        
+        <div class="lane" style="background-color: magenta;">
+            <div id="car-nic" class="car" style="background-color: brown;" data-name="Sansón">💪</div>
+        </div>
+        
+        <div class="lane" style="background-color: lightblue;">
+            <div id="car-crc" class="car" style="background-color: black; color: white;" data-name="Pablo">✝️</div>
+        </div>
+        
+        <div class="lane" style="background-color: lightgreen;">
+            <div id="car-pan" class="car" style="background-color: darkred;" data-name="Pedro">✝️</div>
+        </div>
+    </div>
+
+    <div class="result" id="result">🏁 ¡Elige tu personaje y presiona START! 🏁</div>
+
+    <div class="bible-verse" id="bibleVerse">
+        <span id="verseText">"Correrán los jóvenes y se cansarán, y los muchachos flaquearán y caerán; pero los que esperan a Jehová renovarán sus fuerzas..."</span>
+        <span class="verse-reference">Isaías 40:30-31</span>
+    </div>
+
+    <script>
+        console.log("Biblia Kart game loaded for iPhone!");
+        
+        // Bible verses from Reina Valera
+        const bibleVerses = [
+            {text: "Correrán los jóvenes y se cansarán, y los muchachos flaquearán y caerán; pero los que esperan a Jehová renovarán sus fuerzas...", reference: "Isaías 40:30-31"},
+            {text: "Yo soy el camino, y la verdad, y la vida; nadie viene al Padre, sino por mí.", reference: "Juan 14:6"},
+            {text: "Todo lo puedo en Cristo que me fortalece.", reference: "Filipenses 4:13"},
+            {text: "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito...", reference: "Juan 3:16"},
+            {text: "No te desampararé, no te dejaré; Jehová es tu ayudador.", reference: "Hebreos 13:5"},
+            {text: "El que comienza la carrera es el mismo que la termina, y es el que la sostiene.", reference: "adaptado de Filipenses 1:6"},
+            {text: "Cercano está Jehová a los quebrantados de corazón; y salva los contritos de espíritu.", reference: "Salmos 34:18"},
+            {text: "Mas el que persevera hasta el fin, éste será salvo.", reference: "Mateo 24:13"}
+        ];
+        
+        let currentVerseIndex = 0;
+        
+        function updateBibleVerse() {
+            const verse = bibleVerses[currentVerseIndex];
+            document.getElementById('verseText').textContent = `"${verse.text}"`;
+            document.querySelector('.verse-reference').textContent = verse.reference;
+            currentVerseIndex = (currentVerseIndex + 1) % bibleVerses.length;
+        }
+        
+        // Change verse every 10 seconds
+        setInterval(updateBibleVerse, 10000);
+        
+        const cars = [
+            { key: 'usa', name: 'Moisés', id: 'car-usa' },
+            { key: 'mex', name: 'Ester', id: 'car-mex' },
+            { key: 'gtm', name: 'Adán', id: 'car-gtm' },
+            { key: 'slv', name: 'Eva', id: 'car-slv' },
+            { key: 'hnd', name: 'Elías', id: 'car-hnd' },
+            { key: 'nic', name: 'Sansón', id: 'car-nic' },
+            { key: 'crc', name: 'Pablo', id: 'car-crc' },
+            { key: 'pan', name: 'Pedro', id: 'car-pan' },
+        ];
+
+        const carEls = Object.fromEntries(cars.map(c => [c.key, document.getElementById(c.id)]));
+        
+        const state = {
+            running: false,
+            intervalId: null,
+            selectedKey: 'usa',
+            weather: 'sunny',
+            finishX: 0,
+            positions: Object.fromEntries(cars.map(c => [c.key, 20])),
+            winner: null,
+            narratorInterval: null,
+        };
+
+        const TICK_MS = 100;
+        const WEATHER_FACTORS = { sunny: 1.0, none: 1.0, rain: 0.8, snow: 0.6 };
+        const TARGET_RACE_TIME_MS = 60000; // 1 minuto exacto
+
+        function startRace() {
+            if (state.running) return;
+            
+            state.running = true;
+            state.winner = null;
+            
+            // Reset all cars to the same starting position
+            for (const c of cars) {
+                state.positions[c.key] = 10; // All start at position 10
+                const carEl = document.getElementById('car-' + c.key);
+                if (carEl) carEl.style.left = '10px';
+            }
+            
+            // Start narrator
+            startNarrator();
+            
+            // Calculate finish line
+            const gameEl = document.getElementById('game');
+            const trackWidth = gameEl.offsetWidth - 8; // Account for padding
+            state.finishX = trackWidth - 120; // Give space for car width + margin
+            
+            // Calculate speeds for 1-minute race
+            const ticks = TARGET_RACE_TIME_MS / TICK_MS;
+            const factor = WEATHER_FACTORS[state.weather] || 1.0;
+            
+            // Set speeds for each car to finish in ~1 minute
+            for (const c of cars) {
+                const dist = state.finishX - 10; // distance to travel from position 10
+                const baseSpeed = dist / ticks / factor; // base speed per tick
+                // Add small random variation (±10%)
+                const variation = 0.9 + Math.random() * 0.2;
+                state.baseSpeeds = state.baseSpeeds || {};
+                state.baseSpeeds[c.key] = baseSpeed * variation;
+            }
+            
+            document.getElementById('result').textContent = '🏁 ¡La carrera ha iniciado! 🏁';
+            document.getElementById('startBtn').disabled = true;
+            
+            state.intervalId = setInterval(() => {
+                const factor = WEATHER_FACTORS[state.weather] || 1.0;
+                
+                for (const c of cars) {
+                    const key = c.key;
+                    const carEl = document.getElementById('car-' + key);
+                    if (!carEl) continue;
+                    
+                    // Use calculated speed
+                    let speed = (state.baseSpeeds?.[key] || 2) * factor;
+                    
+                    state.positions[key] += speed;
+                    
+                    // Make sure car doesn't go beyond visible area
+                    const maxPosition = state.finishX;
+                    if (state.positions[key] > maxPosition) {
+                        state.positions[key] = maxPosition;
+                    }
+                    
+                    carEl.style.left = state.positions[key] + 'px';
+                    
+                    // Check winner
+                    if (!state.winner && state.positions[key] >= state.finishX) {
+                        state.winner = key;
+                        endRace(c.name);
+                        break;
+                    }
+                }
+            }, TICK_MS);
+        }
+        
+        function startNarrator() {
+            const narratorMessages = [
+                "🎙️ ¡Qué carrera emocionante tenemos aquí!",
+                "🔥 Los corredores están dando todo en la pista",
+                "⚡ ¡Miren esa velocidad! ¡Increíble!",
+                "🏁 La competencia está muy reñida",
+                "👏 ¡El público está en pie! ¡Qué espectáculo!"
+            ];
+            
+            let messageIndex = 0;
+            
+            // Simplified sound effects for better performance
+            function playNarratorSound() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+                    
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                } catch (e) {
+                    // Silently fail to avoid errors
+                }
+            }
+            
+            // Simplified visual effect
+            function showNarratorEffect(message) {
+                const statusText = document.getElementById('statusText');
+                statusText.textContent = message;
+            }
+            
+            // First message immediately
+            const firstMessage = narratorMessages[0];
+            showNarratorEffect(firstMessage);
+            playNarratorSound();
+            messageIndex = 1;
+            
+            // Then every 4 seconds (reduced frequency)
+            state.narratorInterval = setInterval(() => {
+                if (!state.running) {
+                    stopNarrator();
+                    return;
+                }
+                
+                const message = narratorMessages[messageIndex];
+                showNarratorEffect(message);
+                playNarratorSound();
+                messageIndex = (messageIndex + 1) % narratorMessages.length;
+            }, 4000); // Reduced to every 4 seconds
+        }
+        
+        function stopNarrator() {
+            if (state.narratorInterval) {
+                clearInterval(state.narratorInterval);
+                state.narratorInterval = null;
+            }
+        }
+        
+        function boostSelected() {
+            if (!state.running) return;
+            
+            // Show current selection for debugging
+            const characterName = cars.find(c => c.key === state.selectedKey)?.name || 'Personaje';
+            document.getElementById('result').textContent = `Boost para: ${characterName} (${state.selectedKey})`;
+            
+            // Get the selected car element directly by ID
+            const carId = 'car-' + state.selectedKey;
+            const selectedCar = document.getElementById(carId);
+            
+            if (selectedCar) {
+                // Add visual boost effect
+                selectedCar.style.boxShadow = '0 0 30px 10px rgba(255, 255, 0, 1)';
+                selectedCar.style.transform = 'translateY(-50%) scale(1.3)';
+                selectedCar.style.transition = 'all 0.3s ease';
+                selectedCar.style.zIndex = '100';
+                
+                // Give a speed boost to selected car
+                const boostAmount = 120; // pixels boost
+                const currentPosition = parseFloat(selectedCar.style.left) || 10;
+                const newPosition = currentPosition + boostAmount;
+                
+                // Make sure car doesn't go beyond visible area
+                const maxPosition = state.finishX;
+                const finalPosition = Math.min(newPosition, maxPosition);
+                
+                state.positions[state.selectedKey] = finalPosition;
+                selectedCar.style.left = finalPosition + 'px';
+                
+                // Remove visual effect after 1.5 seconds
+                setTimeout(() => {
+                    selectedCar.style.boxShadow = '0 2px 4px rgba(0,0,0,0.5)';
+                    selectedCar.style.transform = 'translateY(-50%) scale(1)';
+                    selectedCar.style.zIndex = '10';
+                }, 1500);
+                
+                // Show boost feedback
+                setTimeout(() => {
+                    if (state.running) {
+                        document.getElementById('result').textContent = `⚡ ¡Boost para ${characterName}! ⚡`;
+                    }
+                }, 1000);
+            } else {
+                document.getElementById('result').textContent = `Error: No encontrado ${carId}`;
+            }
+        }
+
+        function resetRace() {
+            // Stop the race if running
+            if (state.intervalId) {
+                clearInterval(state.intervalId);
+                state.intervalId = null;
+            }
+            
+            // Stop narrator
+            stopNarrator();
+            
+            state.running = false;
+            state.winner = null;
+            
+            // Reset all cars to the same starting position
+            for (const c of cars) {
+                state.positions[c.key] = 10; // All reset to position 10
+                const carEl = document.getElementById('car-' + c.key);
+                if (carEl) {
+                    carEl.style.left = '10px';
+                    carEl.style.boxShadow = '0 2px 4px rgba(0,0,0,0.5)';
+                    carEl.style.transform = 'translateY(-50%) scale(1)';
+                    carEl.style.zIndex = '10';
+                    carEl.classList.remove('snake-hit');
+                }
+            }
+            
+            // Reset UI
+            document.getElementById('result').textContent = '🏁 ¡Elige tu personaje y presiona START! 🏁';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('statusText').textContent = '';
+        }
+
+        function endRace(winnerName) {
+            if (state.intervalId) {
+                clearInterval(state.intervalId);
+                state.intervalId = null;
+            }
+            
+            // Stop narrator
+            stopNarrator();
+            
+            state.running = false;
+            document.getElementById('result').textContent = `🏆 ¡Ganador: ${winnerName}! 🏆`;
+            document.getElementById('statusText').textContent = `🎊 ¡Victoria para ${winnerName}! 🎊`;
+            
+            // Simplified victory sound
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523, audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } catch (e) {
+                // Silently fail
+            }
+            
+            document.getElementById('startBtn').disabled = false;
+            
+            // Auto-restart after 4 seconds (increased delay)
+            setTimeout(() => {
+                startRace();
+            }, 4000);
+        }
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', startRace);
+        document.getElementById('boostBtn').addEventListener('click', boostSelected);
+        document.getElementById('resetBtn').addEventListener('click', resetRace);
+        document.getElementById('carSelect').addEventListener('change', (e) => {
+            state.selectedKey = e.target.value;
+            // Visual feedback for selection
+            const characterName = cars.find(c => c.key === state.selectedKey)?.name || 'Personaje';
+            document.getElementById('statusText').textContent = `Seleccionado: ${characterName}`;
+        });
+        document.getElementById('weatherSelect').addEventListener('change', (e) => {
+            state.weather = e.target.value;
+            document.getElementById('statusText').textContent = `Clima: ${e.target.options[e.target.selectedIndex].text}`;
+        });
+
+        // Initialize with first selection
+        const initialSelection = document.getElementById('carSelect').value;
+        state.selectedKey = initialSelection;
+        const initialCharacterName = cars.find(c => c.key === initialSelection)?.name || 'Personaje';
+        document.getElementById('statusText').textContent = `Seleccionado: ${initialCharacterName}`;
+
+        // Auto-start after 3 seconds
+        setTimeout(() => {
+            startRace();
+        }, 3000);
+        
+        console.log("Biblia Kart game ready for iPhone!");
+    </script>
+</body>
+</html>
